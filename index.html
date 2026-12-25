@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shannon diversity reef</title>
+<meta name="claude:search" content="An interactive explainer of the Shannon diversity index. Change how many of six sea animals live on an illustrated reef and watch the index, the effective number of species and the curves update. Pick random animals to see that the index is the average surprise. Deep teal sea look; also known as Shannon-Wiener index or entropy playground.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#06303a;--deep:#04222a;--ink:#f2fbfa;--soft:#a9cdd0;--line:#2b5a63;--sun:#ffe08a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(16px,calc((100vw - 1180px)/2))}.deep{background:var(--deep)}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:0 0 8px}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}.soft{color:var(--soft)}var,.m{font-family:Cambria,Georgia,serif;font-style:italic}
+svg{display:block;width:100%}svg text{fill:var(--soft);font:13px Figtree,system-ui,sans-serif}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:1px solid var(--soft);background:none;color:var(--ink);cursor:pointer}
+button:hover{background:#ffffff1a}button.go{background:var(--sun);border-color:var(--sun);color:#06303a}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:32px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#reef{height:clamp(300px,42vw,460px);background:linear-gradient(#0e5a68,#06303a)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;padding-block:18px}.figs div{flex:1 1 170px}
+.figs b{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:6px 32px;margin-top:18px}
+.sp label{display:grid;grid-template-columns:36px 84px 1fr 32px;align-items:center;gap:8px;min-height:44px}
+.sp input{width:100%;height:44px;margin:0}.sp output{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+<header class="band" style="padding-bottom:18px"><h1>How diverse is this reef?</h1>
+<p class="soft" style="margin:0">Change the animals and watch the Shannon index <span class="m">H′ = −Σ p<sub>i</sub> ln p<sub>i</sub></span> react.</p></header>
+<svg id="reef" role="img" aria-label="Reef showing every animal in the current mix"></svg>
+<div class="band deep figs" aria-live="polite">
+<div><b id="H"></b>Shannon index <span class="m">H′</span><br><span class="soft" id="Hm"></span></div>
+<div><b id="E"></b>effective species, <span class="m">e<sup>H′</sup></span><br><span class="soft" id="Em"></span></div>
+<div><b id="J"></b>evenness, <span class="m">H′ / ln S</span><br><span class="soft">100% means all equally common</span></div></div>
+<section class="band"><div class="row" id="presets"></div><div class="sp" id="sliders"></div></section>
+
+<style>
+#bar{display:flex;gap:2px;height:44px;background:#ffffff14;border-radius:4px;overflow:hidden;margin:6px 0}
+#bar i{display:grid;place-items:center;transition:width .25s}#bar svg{width:28px}
+.plot{height:300px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid var(--line)}th{color:var(--soft);font-weight:600}
+th:first-child,td:first-child{text-align:left}tfoot td{font-weight:800;border:0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#f2fbfa;color:#04222a;padding:6px 10px;border-radius:8px;font-size:14px;display:none;max-width:240px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<section class="band deep"><h2>Each species adds its own piece</h2>
+<p class="soft">A species' piece is how surprising it is, multiplied by how often you meet it. The full bar is the most this many species could reach, <span class="m">ln S</span>.</p>
+<div id="bar"></div><p class="soft" id="barcap"></p>
+<div class="two" style="margin-top:24px">
+<div><h3>Surprise: <span class="m">−ln p</span></h3><p class="soft">Rare animals sit high on the left. If <span class="m">p = 1</span> there is no surprise at all.</p><svg class="plot" id="c1" role="img" aria-label="Curve of minus ln p with each species marked"></svg></div>
+<div><h3>Contribution: <span class="m">−p ln p</span></h3><p class="soft">Very rare and very common species both add little. The peak is at <span class="m">p = 1/e ≈ 0.368</span>.</p><svg class="plot" id="c2" role="img" aria-label="Curve of minus p ln p with each species marked"></svg></div></div>
+<h3 style="margin-top:28px">The sum, written out</h3>
+<table><thead><tr><th>Species</th><th>Count</th><th class="m">p</th><th class="m">−ln p</th><th class="m">−p ln p</th></tr></thead><tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></section>
+
+<section class="band"><h2>H′ is your average surprise</h2>
+<p class="soft">Close your eyes and pick an animal, then put it back. Write down its surprise, <span class="m">−ln p</span>. The average of those numbers settles at <span class="m">H′</span>.</p>
+<div class="row"><button class="go" id="p1">Pick one animal</button><button id="p100">Pick 100</button><button id="p0">Start again</button></div>
+<p id="said" aria-live="polite" style="margin:12px 0;min-height:50px"></p>
+<svg class="plot" id="c3" role="img" aria-label="Running average of surprise approaching the Shannon index"></svg></section>
+
+<section class="band deep"><h2>Why a logarithm?</h2><div class="two" style="margin-top:16px">
+<div><h3>Chances multiply, surprises should add</h3><p>The chance of picking <span id="na"></span> and then <span id="nb"></span> is a product. The log turns it into a sum:</p><p id="add" style="font-size:18px"></p><p class="soft">Apart from the choice of base, the log is the only continuous function that does this.</p></div>
+<div><h3>Doubling the species adds a fixed step</h3><div id="dbl"></div><p class="soft" style="margin-top:10px">For <var>S</var> equally common species, <span class="m">H′ = ln S</span>. Each doubling adds <span class="m">ln 2 ≈ 0.693</span>, and <span class="m">e<sup>H′</sup></span> takes you back to <var>S</var>.</p></div></div>
+<p class="soft" style="margin-top:20px">The base only changes the unit: <span class="m">ln</span> is common in ecology, and <span class="m">log₂</span> gives the same quantity in bits.</p></section>
+<div id="tip"></div>
+<script>
+{
+const $=i=>document.getElementById(i),f=(x,d=3)=>x.toFixed(d);
+// name, article, colour, 40x40 drawing
+const eye=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#fff"/><circle cx="${x+.5}" cy="${y}" r="1.4" fill="#04222a"/>`;
+const SP=[
+['Blue tang','a blue tang','#338ced',`<path d="M10 20L1 11Q5 20 1 29Z" fill="#ffe08a"/><path d="M7 20Q20 4 37 19Q22 37 7 20Z" fill="#338ced"/><path d="M12 19Q21 11 28 15Q22 18 24 24Q17 25 12 19Z" fill="#0f4a96"/>${eye(31,17)}`],
+['Crab','a crab','#e76624',`<g stroke="#e76624" stroke-width="2.6" fill="none" stroke-linecap="round"><path d="M10 25L3 28M11 29L5 34M30 25L37 28M29 29L35 34M11 20Q5 18 6 12M29 20Q35 18 34 12M16 17V11M24 17V11"/></g><circle cx="6" cy="9" r="4.5" fill="#e76624"/><circle cx="34" cy="9" r="4.5" fill="#e76624"/><path d="M6 3V9M34 3V9" stroke="#04222a" stroke-width="2"/><ellipse cx="20" cy="24" rx="12" ry="9" fill="#e76624"/><path d="M15 27Q20 31 25 27" stroke="#04222a" stroke-width="1.5" fill="none"/>${eye(15.5,10)}${eye(24,10)}`],
+['Turtle','a turtle','#00a888',`<g fill="#7fd9c6"><path d="M24 12Q28 2 33 3Q32 11 28 16ZM24 28Q28 38 33 37Q32 29 28 24ZM10 14L3 9L6 17ZM10 26L3 31L6 23Z"/><ellipse cx="34" cy="20" rx="5" ry="4.2"/></g><ellipse cx="19" cy="20" rx="13" ry="10.5" fill="#00a888"/><path d="M14 15L24 15L27 20L24 25L14 25L11 20Z" fill="none" stroke="#04222a" stroke-opacity=".6" stroke-width="1.6"/>${eye(35,19)}`],
+['Starfish','a starfish','#d28e05',`<path d="M20 4L24.5 14.5L36 15.5L27.5 23L30 34.5L20 28.5L10 34.5L12.5 23L4 15.5L15.5 14.5Z" fill="#d28e05" stroke="#d28e05" stroke-width="4" stroke-linejoin="round"/><g fill="#ffe08a"><circle cx="20" cy="10" r="1.4"/><circle cx="10" cy="17" r="1.4"/><circle cx="30" cy="17" r="1.4"/><circle cx="13" cy="31" r="1.4"/><circle cx="27" cy="31" r="1.4"/></g>${eye(16.5,20)}${eye(23,20)}`],
+['Jellyfish','a jellyfish','#e24d8b',`<path d="M11 19Q7 26 11 31T10 38M17 19Q14 27 18 32T17 39M23 19Q26 27 22 32T23 39M29 19Q33 26 29 31T30 38" stroke="#f59abf" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M5 20Q5 3 20 3T35 20Q31 23 27.500 20Q24 23 20 20Q16 23 12.500 20Q9 23 5 20Z" fill="#e24d8b"/>${eye(15,14)}${eye(24,14)}`],
+['Green eel','a green eel','#0aac23',`<path d="M3 29Q9 37 14 27T24 21T33 13" stroke="#0aac23" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M5 26Q9 31 12 24T22 17" stroke="#9be8a5" stroke-width="1.6" fill="none" stroke-linecap="round"/>${eye(33,11)}`]];
+const PRE=[['Three species, 50/30/20',[40,24,16,0,0,0]],['All equal',[20,20,20,20,20,20]],['One takes over',[40,2,2,2,2,2]],['Two equal',[30,30,0,0,0,0]],['Only one',[30,0,0,0,0,0]]];
+let n=[...PRE[0][1]],s,run=[],sum=0,last=null,seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const ico=(i,x,y,z,a='')=>`<g transform="translate(${x-z/2} ${y-z/2}) scale(${z/40})" ${a}>${SP[i][3]}</g>`;
+const calc=()=>{const N=n.reduce((a,b)=>a+b,0),p=n.map(k=>N?k/N:0),c=p.map(q=>q>0?-q*Math.log(q):0),S=p.filter(q=>q>0).length;
+ return{N,p,c,S,H:Math.abs(c.reduce((a,b)=>a+b,0)),max:S?Math.log(S):0}};
+// reef: well spread fixed slots, each animal keeps its slot
+let W=0,HT=0,pts=[],own=n.map(()=>[]);
+const layout=()=>{const e=$('reef');W=e.clientWidth;HT=e.clientHeight;e.setAttribute('viewBox',`0 0 ${W} ${HT}`);seed=7;pts=[];
+ for(let k=0;k<240;k++){let b,bd=-1;for(let t=0;t<30;t++){const q=[22+rnd()*(W-44),22+rnd()*(HT-44)];let d=1e9;for(const o of pts)d=Math.min(d,(o[0]-q[0])**2+(o[1]-q[1])**2);if(d>bd)bd=d,b=q}pts.push(b)}};
+const reef=()=>{const used=new Set();own.forEach((o,i)=>{o.length=Math.min(o.length,n[i]);o.forEach(k=>used.add(k))});
+ let k=0;for(let more=true;more;){more=false;own.forEach((o,i)=>{if(o.length<n[i]){while(used.has(k))k++;used.add(k);o.push(k);more=true}})}
+ const z=Math.max(17,Math.min(46,Math.sqrt(W*HT/Math.max(s.N,1))*.68));
+ let g=`<path d="M0 ${HT*.86}Q${W*.25} ${HT*.76} ${W*.5} ${HT*.87}T${W} ${HT*.82}V${HT}H0Z" fill="#0b4a50"/><path d="M0 ${HT*.95}Q${W*.3} ${HT*.86} ${W*.6} ${HT*.95}T${W} ${HT*.92}V${HT}H0Z" fill="#083d44"/>`;
+ [.12,.38,.7].forEach(x=>g+=`<path d="M${W*x} 0h${W*.07}L${W*(x-.05)} ${HT*.8}h${-W*.13}Z" fill="#fff" opacity=".045"/>`);
+ own.forEach((o,i)=>o.forEach(k=>{const[x,y]=pts[k];g+=ico(i,x,y,z)}));
+ if(last&&own[last[0]][last[1]]!=null){const[x,y]=pts[own[last[0]][last[1]]];g+=`<circle cx="${x}" cy="${y}" r="${z*.75}" fill="none" stroke="#ffe08a" stroke-width="4"/>`}
+ if(!s.N)g+=`<text x="${W/2}" y="${HT/2}" text-anchor="middle" style="font-size:18px">Empty reef. Add an animal below.</text>`;
+ $('reef').innerHTML=g};
+// curves
+const frame=(e,xm,ym,xt,yt,xl,top)=>{const w=e.clientWidth,h=e.clientHeight,L=38,R=12,B=40;e.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ const X=v=>L+v/xm*(w-L-R),Y=v=>h-B-v/ym*(h-B-top);
+ return{X,Y,w,h,g:yt.map(v=>`<path d="M${L} ${Y(v)}H${w-R}" stroke="#2b5a63"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')+xt.map(v=>`<text x="${X(v)}" y="${h-B+18}" text-anchor="middle">${v}</text>`).join('')+`<text x="${(L+w-R)/2}" y="${h-4}" text-anchor="middle">${xl}</text>`}};
+const curve=(id,fn,ym,yt)=>{const e=$(id),a=frame(e,1,ym,[0,.25,.5,.75,1],yt,'p, share of the reef',44),{X,Y}=a;let d='';
+ for(let k=0;k<=300;k++){const p=k/300,v=p?fn(p):id=='c2'?0:99;if(v<=ym)d+=(d?'L':'M')+X(p)+' '+Y(v)}
+ let g=a.g;if(id=='c2')g+=`<path d="M${X(1/Math.E)} ${Y(0)}V${Y(1/Math.E)}" stroke="#a9cdd0" stroke-dasharray="3 4"/>`;
+ g+=`<path d="${d}" fill="none" stroke="#f2fbfa" stroke-width="2"/>`;
+ const m=s.p.map((p,i)=>({p,i})).filter(o=>o.p>0).sort((a,b)=>a.p-b.p||a.i-b.i);
+ let prev=-1e9;m.forEach(o=>{o.x=Math.max(X(o.p),prev+27);prev=o.x});
+ let lim=a.w-14;for(let k=m.length-1;k>=0;k--){m[k].x=Math.min(m[k].x,lim);lim=m[k].x-27}
+ m.forEach(o=>{const x=X(o.p),y=Y(fn(o.p)),t=`${SP[o.i][0]}: p = ${f(o.p)}, ${id=='c1'?'−ln p':'−p ln p'} = ${f(Math.abs(fn(o.p)))}`;
+  g+=`<g data-t="${t}"><path d="M${o.x} 30L${x} ${y}" stroke="${SP[o.i][2]}" stroke-width="1.5"/><path d="M${o.x} 30L${x} ${y}" stroke="transparent" stroke-width="16"/><circle cx="${x}" cy="${y}" r="6" fill="${SP[o.i][2]}" stroke="#04222a" stroke-width="2"/><rect x="${o.x-13}" y="0" width="26" height="30" fill="transparent"/>${ico(o.i,o.x,15,24)}</g>`});
+ e.innerHTML=g};
+const avg=()=>{const e=$('c3'),m=Math.max(run.length,20),st=Math.ceil(m/4),a=frame(e,m,Math.max(2,...run.slice(0,400))*1.05,[0,1,2,3,4].map(k=>k*st).filter(v=>v<=m),[0,1,2,3,4].filter(v=>v<=Math.max(2,...run.slice(0,400))),'number of picks',14),{X,Y,w}=a;
+ let g=a.g+`<path d="M38 ${Y(s.H)}H${w-12}" stroke="#ffe08a" stroke-width="2" stroke-dasharray="6 5"/>`,d='';
+ const q=Math.ceil(run.length/600)||1;run.forEach((v,k)=>{if(k%q==0||k==run.length-1)d+=(d?'L':'M')+X(k+1)+' '+Y(v)});
+ g+=`<path d="${d}" fill="none" stroke="#f2fbfa" stroke-width="2"/>`;
+ if(run.length)g+=`<circle cx="${X(run.length)}" cy="${Y(run.at(-1))}" r="5" fill="#f2fbfa"/>`;
+ g+=`<text x="${w-14}" y="${Y(s.H)+(s.H>.4?20:-10)}" text-anchor="end" style="fill:#ffe08a;font-weight:600">H′ = ${f(s.H)}</text><rect id="hit" x="38" y="0" width="${w-50}" height="${a.h-40}" fill="transparent"/>`;
+ e.innerHTML=g};
+const tip=(t,x,y)=>{const o=$('tip');o.style.display=t?'block':'none';if(t){o.textContent=t;o.style.left=Math.max(4,Math.min(x+12,innerWidth-o.offsetWidth-8))+'px';o.style.top=Math.max(4,y-o.offsetHeight-12)+'px'}};
+for(const id of['c1','c2','bar'])$(id).addEventListener('pointermove',e=>tip(e.target.closest('[data-t]')?.dataset.t,e.clientX,e.clientY));
+$('c3').addEventListener('pointermove',e=>{const r=$('c3').getBoundingClientRect(),k=Math.round((e.clientX-r.left-38)/(r.width-50)*Math.max(run.length,20));tip(run[k-1]!=null?`After ${k} picks: average ${f(run[k-1])}`:'',e.clientX,e.clientY)});
+for(const id of['c1','c2','c3','bar'])$(id).addEventListener('pointerleave',()=>tip());
+const pickSay=()=>{const r=run.length;$('said').textContent=last?`You got ${SP[last[0]][1]}, surprise ${f(Math.abs(Math.log(s.p[last[0]])))}. Average after ${r} ${r==1?'pick':'picks'}: ${f(run.at(-1))}. H′ is ${f(s.H)}.`:'No picks yet. Your average will be drawn here against H′.'};
+const pick=t=>{if(!s.N)return;while(t--){let r=Math.random()*s.N,i=0;while(r>=n[i])r-=n[i++];last=[i,Math.floor(r)];sum-=Math.log(s.p[i]);run.push(Math.abs(sum/(run.length+1)))}reef();avg();pickSay()};
+const clear=()=>{run=[];sum=0;last=null};
+const draw=()=>{s=calc();
+ $('H').textContent=f(s.H);$('Hm').textContent=`highest for ${s.S} species: ${f(s.max)}`;
+ $('E').textContent=s.N?f(Math.exp(s.H),2):'0';$('Em').textContent=`${s.S} species are actually present`;
+ $('J').textContent=s.S>1?Math.round(s.H/s.max*100)+'%':'n/a';
+ n.forEach((k,i)=>{$('s'+i).value=k;$('o'+i).textContent=k});
+ $('bar').innerHTML=s.c.map((c,i)=>c>0?`<i data-t="${SP[i][0]} adds ${f(c)}" style="width:${c/s.max*100}%;background:${SP[i][2]}">${c/s.max>.08?`<svg viewBox="-3 -3 46 46"><circle cx="20" cy="20" r="23" fill="#04222a"/>${SP[i][3]}</svg>`:''}</i>`:'').join('');
+ $('barcap').textContent=s.S>1?`${f(s.H)} of a possible ${f(s.max)}`:'With one species or none, there is nothing to add up: H′ = 0.';
+ $('tb').innerHTML=s.p.map((p,i)=>p?`<tr><td>${SP[i][0]}</td><td>${n[i]}</td><td>${f(p)}</td><td>${f(Math.abs(Math.log(p)))}</td><td>${f(s.c[i])}</td></tr>`:'').join('');
+ $('tf').innerHTML=`<tr><td>Total</td><td>${s.N}</td><td>${s.N?'1.000':'0'}</td><td></td><td>${f(s.H)}</td></tr>`;
+ const o=s.p.map((p,i)=>({p,i})).filter(o=>o.p).sort((a,b)=>b.p-a.p),A=o[0]||{p:1,i:0},B=o.at(-1)||A,L=q=>f(Math.abs(Math.log(q)));
+ $('na').textContent=SP[A.i][1];$('nb').textContent=A.i==B.i?'another one':SP[B.i][1];
+ $('add').innerHTML=`<span class="m">−ln(${f(A.p)} × ${f(B.p)})</span><br>= ${L(A.p)} + ${L(B.p)} = <b>${f(Math.abs(Math.log(A.p)+Math.log(B.p)))}</b>`;
+ reef();curve('c1',p=>-Math.log(p),5.5,[0,1,2,3,4,5]);curve('c2',p=>-p*Math.log(p),.4,[0,.1,.2,.3,.4]);avg();pickSay()};
+$('presets').innerHTML=PRE.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b){n=[...PRE[b.dataset.i][1]];clear();draw()}};
+$('sliders').innerHTML=SP.map((q,i)=>`<label for="s${i}"><svg viewBox="0 0 40 40">${q[3]}</svg>${q[0]}<input type="range" id="s${i}" min="0" max="40" style="accent-color:${q[2]}"><output id="o${i}"></output></label>`).join('');
+$('sliders').oninput=e=>{n[+e.target.id.slice(1)]=+e.target.value;clear();draw()};
+$('dbl').innerHTML=[1,2,4,8,16].map(S=>`<div style="display:grid;grid-template-columns:84px 1fr;align-items:center;margin:5px 0"><span>${S} species</span><span style="display:flex;align-items:center;gap:8px"><i style="height:20px;border-radius:0 4px 4px 0;background:#ffe08a;width:${Math.log(S)/Math.log(16)*78}%"></i>${f(Math.log(S))}</span></div>`).join('');
+$('p1').onclick=()=>pick(1);$('p100').onclick=()=>pick(100);$('p0').onclick=()=>{clear();draw()};
+const start=d=>{if(Array.isArray(d?.n)&&d.n.length==6)n=d.n.map(v=>Math.max(0,Math.min(40,v|0)));layout();draw();
+ const ro=new ResizeObserver(()=>{if($('reef').clientWidth!=W||$('reef').clientHeight!=HT){layout();draw()}});ro.observe($('reef'))};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({n}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
